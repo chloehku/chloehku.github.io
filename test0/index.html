@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Tetris — Chloe</title>
+<meta name="description" content="A clean, fast Tetris game in the browser." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#ede0c8;
+    --bg-light:#e6d7b9;
+    --bg-dark:#d6c39c;
+    --border:#b89968;
+    --text:#2a1f12;
+    --muted:#6b5436;
+    --accent:#c2410c;
+    --accent-soft:rgba(194,65,12,.12);
+    --shadow:0 10px 30px rgba(42,31,18,.16);
+    --shadow-sm:0 2px 8px rgba(42,31,18,.12);
+    --cell:min(6.4vw, 30px);
+    --cols:10;
+    --rows:20;
+    --p-I:#0d9488; --p-O:#ca8a04; --p-T:#9333ea;
+    --p-S:#16a34a; --p-Z:#dc2626; --p-L:#ea580c; --p-J:#2563eb;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans);
+    color:var(--text);
+    background:
+      radial-gradient(1100px 600px at 15% -10%, var(--bg-light) 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 110%, var(--bg-dark) 0%, transparent 55%),
+      var(--bg);
+    min-height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px 16px 40px;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .page{width:100%;max-width:760px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  .back-link{
+    display:inline-block;
+    font-size:.78rem;
+    font-weight:600;
+    letter-spacing:.02em;
+    color:var(--muted);
+    text-decoration:none;
+    margin-bottom:18px;
+    transition:color .18s ease, transform .18s ease;
+  }
+  .back-link:hover{color:var(--accent);transform:translateX(-2px)}
+  .header{text-align:center;margin-bottom:22px}
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:.66rem;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:8px;
+  }
+  .title{
+    font-size:clamp(2rem,7vw,2.9rem);
+    font-weight:800;
+    letter-spacing:.22em;
+    line-height:1;
+    margin-left:.22em; /* balance tracking */
+  }
+  .subtitle{font-size:.85rem;color:var(--muted);margin-top:8px}
+
+  /* ---------- layout ---------- */
+  .game{
+    display:flex;
+    gap:22px;
+    justify-content:center;
+    align-items:flex-start;
+  }
+  .board-wrap{
+    position:relative;
+    flex:0 0 auto;
+    padding:10px;
+    background:var(--bg-light);
+    border:1px solid var(--border);
+    border-radius:14px;
+    box-shadow:var(--shadow);
+  }
+  .board{
+    position:relative;
+    display:grid;
+    grid-template-columns:repeat(var(--cols),var(--cell));
+    grid-template-rows:repeat(var(--rows),var(--cell));
+    gap:1px;
+    background:var(--bg-dark);
+    border-radius:6px;
+    overflow:hidden;
+  }
+  .cell{
+    width:var(--cell);
+    height:var(--cell);
+    background:rgba(42,31,18,.055);
+    border-radius:3px;
+  }
+  .cell.filled{border-radius:3px}
+  .cell.ghost{
+    background:transparent;
+    box-shadow:inset 0 0 0 2px rgba(42,31,18,.22);
+  }
+  .cell.clearing{animation:pop .22s ease forwards}
+  @keyframes pop{
+    0%{transform:scale(1);filter:brightness(1)}
+    45%{transform:scale(1.08);filter:brightness(1.9)}
+    100%{transform:scale(0);opacity:0}
+  }
+
+  /* ---------- overlay ---------- */
+  .overlay{
+    position:absolute;
+    inset:10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:rgba(237,224,200,.94);
+    backdrop-filter:blur(3px);
+    border-radius:6px;
+    z-index:5;
+    transition:opacity .2s ease;
+  }
+  .overlay.hidden{opacity:0;pointer-events:none}
+  .overlay-inner{text-align:center;padding:18px}
+  .overlay h2{font-size:1.4rem;letter-spacing:.04em;margin-bottom:8px}
+  .overlay p{font-size:.82rem;color:var(--muted);line-height:1.6;margin-bottom:16px}
+  .btn{
+    font-family:var(--sans);
+    font-size:.8rem;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    padding:11px 26px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text);
+    cursor:pointer;
+    transition:all .18s ease;
+  }
+  .btn.primary{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff8ef;
+  }
+  .btn.primary:hover{background:#9a3412;border-color:#9a3412;transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    width:132px;
+    flex:0 0 auto;
+  }
+  .panel{
+    background:var(--bg-light);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:11px 12px;
+    box-shadow:var(--shadow-sm);
+  }
+  .stat{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0}
+  .stat + .stat{border-top:1px dashed rgba(184,153,104,.5)}
+  .stat-label{
+    font-family:var(--mono);
+    font-size:.6rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .stat-value{
+    font-family:var(--mono);
+    font-size:.95rem;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+  }
+  .panel-label{
+    font-family:var(--mono);
+    font-size:.6rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    display:block;
+    margin-bottom:8px;
+  }
+  .mini-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 22px);
+    grid-template-rows:repeat(2, 22px);
+    gap:2px;
+    justify-content:center;
+    min-height:46px;
+  }
+  .mini-cell{width:22px;height:22px;border-radius:3px}
+  .mini-cell.filled{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+
+  .controls{border-style:dashed}
+  .ctrl-list{list-style:none;display:flex;flex-direction:column;gap:5px}
+  .ctrl-list li{
+    font-size:.66rem;
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    gap:4px;
+    flex-wrap:wrap;
+  }
+  kbd{
+    font-family:var(--mono);
+    font-size:.6rem;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-bottom-width:2px;
+    border-radius:4px;
+    padding:1px 4px;
+    color:var(--text);
+    min-width:17px;
+    text-align:center;
+  }
+
+  /* ---------- touch ---------- */
+  .touch-controls{
+    display:none;
+    margin-top:16px;
+    grid-template-columns:repeat(5,1fr);
+    gap:8px;
+  }
+  .tbtn{
+    font-family:var(--mono);
+    font-size:.95rem;
+    padding:14px 0;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:var(--bg-light);
+    color:var(--text);
+    box-shadow:var(--shadow-sm);
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  .tbtn:active{background:var(--bg-dark);transform:scale(.97)}
+  .tbtn.wide{grid-column:span 1}
+
+  .footer{
+    text-align:center;
+    margin-top:22px;
+    font-size:.68rem;
+    color:var(--muted);
+    letter-spacing:.04em;
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:620px){
+    body{padding:18px 12px 32px;align-items:flex-start}
+    .game{flex-direction:column;align-items:center;gap:10px}
+    .board-wrap{order:1}
+    .touch-controls{order:2;display:grid;margin-top:4px}
+    .sidebar{
+      order:3;
+      width:100%;
+      max-width:calc(var(--cell) * 10 + 40px);
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:6px;
+    }
+    .panel{padding:7px 8px}
+    .stat{padding:1px 0}
+    .stat-label{font-size:.55rem}
+    .stat-value{font-size:.75rem}
+    .controls{display:none}
+    .mini-grid{grid-template-columns:repeat(4,18px);grid-template-rows:repeat(2,18px);min-height:38px}
+    .mini-cell{width:18px;height:18px}
+    .panel-label{margin-bottom:4px;font-size:.55rem}
+    :root{--cell:min(7.2vw, 26px)}
+  }
+  @media (hover:none) and (pointer:coarse){
+    .touch-controls{display:grid}
+    .controls{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <a class="back-link" href="../">&larr; Back to portfolio</a>
+
+  <header class="header">
+    <p class="eyebrow">A small browser game</p>
+    <h1 class="title">TETRIS</h1>
+    <p class="subtitle">Stack. Clear. Repeat.</p>
+  </header>
+
+  <main class="game">
+    <div class="board-wrap">
+      <div class="board" id="board" aria-label="Tetris board" role="img"></div>
+      <div class="overlay" id="overlay">
+        <div class="overlay-inner">
+          <h2 id="overlayTitle">Tetris</h2>
+          <p id="overlayMessage">Press <kbd>Space</kbd> or tap Start</p>
+          <button class="btn primary" id="startBtn">Start</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="stat"><span class="stat-label">Score</span><span class="stat-value" id="score">0</span></div>
+        <div class="stat"><span class="stat-label">Best</span><span class="stat-value" id="best">0</span></div>
+        <div class="stat"><span class="stat-label">Level</span><span class="stat-value" id="level">1</span></div>
+        <div class="stat"><span class="stat-label">Lines</span><span class="stat-value" id="lines">0</span></div>
+      </div>
+
+      <div class="panel">
+        <span class="panel-label">Next</span>
+        <div class="mini-grid" id="next"></div>
+      </div>
+
+      <div class="panel">
+        <span class="panel-label">Hold</span>
+        <div class="mini-grid" id="hold"></div>
+      </div>
+
+      <div class="panel controls">
+        <span class="panel-label">Keys</span>
+        <ul class="ctrl-list">
+          <li><kbd>&larr;</kbd><kbd>&rarr;</kbd> Move</li>
+          <li><kbd>&darr;</kbd> Soft drop</li>
+          <li><kbd>&uarr;</kbd><kbd>X</kbd> Rotate</li>
+          <li><kbd>Space</kbd> Hard drop</li>
+          <li><kbd>C</kbd> Hold</li>
+          <li><kbd>P</kbd> Pause</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <div class="touch-controls">
+    <button class="tbtn" id="tLeft" aria-label="Move left">&larr;</button>
+    <button class="tbtn" id="tRight" aria-label="Move right">&rarr;</button>
+    <button class="tbtn" id="tRotate" aria-label="Rotate">&#x21BB;</button>
+    <button class="tbtn" id="tSoft" aria-label="Soft drop">&darr;</button>
+    <button class="tbtn" id="tDrop" aria-label="Hard drop">&#x21E3;</button>
+  </div>
+
+  <footer class="footer">
+    <p>Built with vanilla HTML, CSS &amp; JS</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var COLS = 10, ROWS = 20;
+
+  // ---- piece definitions (rotation states precomputed) ----
+  var SHAPES = {
+    I: [[[0,1],[1,1],[2,1],[3,1]], [[2,0],[2,1],[2,2],[2,3]], [[0,2],[1,2],[2,2],[3,2]], [[1,0],[1,1],[1,2],[1,3]]],
+    O: [[[1,0],[2,0],[1,1],[2,1]], [[1,0],[2,0],[1,1],[2,1]], [[1,0],[2,0],[1,1],[2,1]], [[1,0],[2,0],[1,1],[2,1]]],
+    T: [[[1,0],[0,1],[1,1],[2,1]], [[1,0],[1,1],[2,1],[1,2]], [[0,1],[1,1],[2,1],[1,2]], [[1,0],[0,1],[1,1],[1,2]]],
+    S: [[[1,0],[2,0],[0,1],[1,1]], [[1,0],[1,1],[2,1],[2,2]], [[1,1],[2,1],[0,2],[1,2]], [[0,0],[0,1],[1,1],[1,2]]],
+    Z: [[[0,0],[1,0],[1,1],[2,1]], [[2,0],[1,1],[2,1],[1,2]], [[0,1],[1,1],[1,2],[2,2]], [[1,0],[0,1],[1,1],[0,2]]],
+    L: [[[2,0],[0,1],[1,1],[2,1]], [[1,0],[1,1],[1,2],[2,2]], [[0,1],[1,1],[2,1],[0,2]], [[0,0],[1,0],[1,1],[1,2]]],
+    J: [[[0,0],[0,1],[1,1],[2,1]], [[1,0],[2,0],[1,1],[1,2]], [[0,1],[1,1],[2,1],[2,2]], [[1,0],[1,1],[0,2],[1,2]]]
+  };
+  var COLORS = { I:'#0d9488', O:'#ca8a04', T:'#9333ea', S:'#16a34a', Z:'#dc2626', L:'#ea580c', J:'#2563eb' };
+  var TYPES = ['I','O','T','S','Z','L','J'];
+  var KICKS = [0, -1, 1, -2, 2]; // simple wall-kick offsets
+
+  // ---- DOM ----
+  var boardEl = document.getElementById('board');
+  var overlay = document.getElementById('overlay');
+  var overlayTitle = document.getElementById('overlayTitle');
+  var overlayMessage = document.getElementById('overlayMessage');
+  var startBtn = document.getElementById('startBtn');
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+  var levelEl = document.getElementById('level');
+  var linesEl = document.getElementById('lines');
+  var nextEl = document.getElementById('next');
+  var holdEl = document.getElementById('hold');
+
+  // ---- state ----
+  var grid = [];
+  var cells = [];
+  var piece = null;
+  var nextQueue = [];
+  var holdType = null;
+  var canHold = true;
+  var bag = [];
+  var score = 0, lines = 0, level = 1, combo = 0;
+  var best = +(localStorage.getItem('tetris-best') || 0);
+  var running = false, paused = false, over = false;
+  var dropTimer = null, rafId = null, lastTime = 0, acc = 0;
+  var clearing = false;
+
+  // ---- board setup ----
+  function buildBoard() {
+    boardEl.innerHTML = '';
+    cells = [];
+    for (var r = 0; r < ROWS; r++) {
+      var row = [];
+      for (var c = 0; c < COLS; c++) {
+        var d = document.createElement('div');
+        d.className = 'cell';
+        boardEl.appendChild(d);
+        row.push(d);
+      }
+      cells.push(row);
+    }
+  }
+  function emptyGrid() {
+    grid = [];
+    for (var r = 0; r < ROWS; r++) {
+      var row = [];
+      for (var c = 0; c < COLS; c++) row.push(null);
+      grid.push(row);
+    }
+  }
+
+  // ---- 7-bag randomiser ----
+  function refillBag() {
+    bag = TYPES.slice();
+    for (var i = bag.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = bag[i]; bag[i] = bag[j]; bag[j] = t;
+    }
+  }
+  function nextType() {
+    if (bag.length === 0) refillBag();
+    return bag.pop();
+  }
+  function ensureQueue() {
+    while (nextQueue.length < 5) nextQueue.push(nextType());
+  }
+
+  function makePiece(type) {
+    return { type: type, rot: 0, x: 3, y: -1 };
+  }
+  function shapeOf(p) { return SHAPES[p.type][p.rot]; }
+
+  function collides(p, dx, dy, rot) {
+    var s = SHAPES[p.type][rot === undefined ? p.rot : rot];
+    for (var i = 0; i < 4; i++) {
+      var x = p.x + s[i][0] + (dx || 0);
+      var y = p.y + s[i][1] + (dy || 0);
+      if (x < 0 || x >= COLS || y >= ROWS) return true;
+      if (y < 0) continue;
+      if (grid[y][x]) return true;
+    }
+    return false;
+  }
+
+  // ---- rendering ----
+  function drawCell(el, color, extraClass) {
+    if (color) {
+      el.classList.add('filled');
+      el.style.background =
+        'linear-gradient(150deg, ' + color + ' 0%, ' + shade(color, -18) + ' 100%)';
+      el.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.14)';
+    } else {
+      el.classList.remove('filled');
+      el.style.background = '';
+      el.style.boxShadow = '';
+    }
+    el.className = 'cell' + (color ? ' filled' : '') + (extraClass ? ' ' + extraClass : '');
+  }
+
+  function shade(hex, amt) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = Math.max(0, Math.min(255, (n >> 16) + amt));
+    var g = Math.max(0, Math.min(255, ((n >> 8) & 0xff) + amt));
+    var b = Math.max(0, Math.min(255, (n & 0xff) + amt));
+    return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+  }
+
+  function render() {
+    // base grid
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var v = grid[r][c];
+        var el = cells[r][c];
+        if (v) drawCell(el, COLORS[v]);
+        else { el.className = 'cell'; el.style.background = ''; el.style.boxShadow = ''; }
+      }
+    }
+    if (!piece) return;
+
+    // ghost
+    var gd = 0;
+    while (!collides(piece, 0, gd + 1)) gd++;
+    var s = shapeOf(piece);
+    for (var i = 0; i < 4; i++) {
+      var gy = piece.y + s[i][1] + gd;
+      var gx = piece.x + s[i][0];
+      if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS && !grid[gy][gx]) {
+        cells[gy][gx].className = 'cell ghost';
+      }
+    }
+
+    // active piece
+    for (var k = 0; k < 4; k++) {
+      var y = piece.y + s[k][1];
+      var x = piece.x + s[k][0];
+      if (y >= 0 && y < ROWS && x >= 0 && x < COLS) drawCell(cells[y][x], COLORS[piece.type]);
+    }
+  }
+
+  function renderMini(el, type) {
+    el.innerHTML = '';
+    // 4x2 grid
+    var map = { I:[['I'],['I'],['I'],['I'],null,null,null,null] };
+    var s = type ? SHAPES[type][0] : null;
+    var occ = {};
+    if (s) for (var i = 0; i < 4; i++) occ[s[i][1] + ',' + s[i][0]] = true;
+    for (var r = 0; r < 2; r++) {
+      for (var c = 0; c < 4; c++) {
+        var d = document.createElement('div');
+        d.className = 'mini-cell';
+        if (type && occ[r + ',' + c]) {
+          d.classList.add('filled');
+          d.style.background = COLORS[type];
+        }
+        el.appendChild(d);
+      }
+    }
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = score.toLocaleString();
+    bestEl.textContent = best.toLocaleString();
+    levelEl.textContent = level;
+    linesEl.textContent = lines;
+  }
+
+  // ---- game flow ----
+  function spawn() {
+    ensureQueue();
+    piece = makePiece(nextQueue.shift());
+    ensureQueue();
+    canHold = true;
+    renderNextHold();
+    if (collides(piece, 0, 0)) { gameOver(); return false; }
+    return true;
+  }
+
+  function renderNextHold() {
+    if (nextQueue.length) renderMini(nextEl, nextQueue[0]);
+    renderMini(holdEl, holdType);
+    holdEl.style.opacity = canHold ? '1' : '.42';
+  }
+
+  function lockPiece() {
+    var s = shapeOf(piece);
+    for (var i = 0; i < 4; i++) {
+      var y = piece.y + s[i][1];
+      var x = piece.x + s[i][0];
+      if (y >= 0 && y < ROWS && x >= 0 && x < COLS) grid[y][x] = piece.type;
+    }
+    // find full rows
+    var full = [];
+    for (var r = 0; r < ROWS; r++) {
+      var complete = true;
+      for (var c = 0; c < COLS; c++) if (!grid[r][c]) { complete = false; break; }
+      if (complete) full.push(r);
+    }
+
+    if (full.length) {
+      clearing = true;
+      // animate
+      full.forEach(function (r) {
+        for (var c = 0; c < COLS; c++) cells[r][c].classList.add('clearing');
+      });
+      setTimeout(function () {
+        full.forEach(function (r) {
+          grid.splice(r, 1);
+          grid.unshift(new Array(COLS).fill(null));
+        });
+        clearing = false;
+        applyScore(full.length);
+        piece = null;
+        if (spawn()) render();
+      }, 210);
+    } else {
+      combo = 0;
+      piece = null;
+      if (spawn()) render();
+    }
+  }
+
+  function applyScore(n) {
+    var table = [0, 100, 300, 500, 800];
+    var gained = table[n] * level;
+    if (combo > 0) gained += 50 * combo * level;
+    score += gained;
+    lines += n;
+    combo++;
+    level = Math.floor(lines / 10) + 1;
+    if (score > best) { best = score; localStorage.setItem('tetris-best', best); }
+    updateHUD();
+    setDropSpeed();
+  }
+
+  function setDropSpeed() {
+    // base interval per piece soft-drop tick
+    return Math.max(80, 800 - (level - 1) * 65);
+  }
+
+  function reset() {
+    emptyGrid();
+    score = 0; lines = 0; level = 1; combo = 0;
+    holdType = null; canHold = true; bag = []; nextQueue = [];
+    over = false; paused = false; clearing = false;
+    updateHUD();
+    ensureQueue();
+    spawn();
+    render();
+  }
+
+  function start() {
+    reset();
+    running = true;
+    overlay.classList.add('hidden');
+    acc = 0; lastTime = 0;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function loop(t) {
+    if (!running || paused || over) { rafId = requestAnimationFrame(loop); return; }
+    if (!lastTime) lastTime = t;
+    var dt = t - lastTime;
+    lastTime = t;
+    acc += dt;
+    if (!clearing) {
+      var interval = setDropSpeed();
+      if (acc >= interval) {
+        acc = 0;
+        if (!collides(piece, 0, 1)) { piece.y++; render(); }
+        else lockPiece();
+      }
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function gameOver() {
+    over = true; running = false;
+    piece = null;
+    render();
+    overlayTitle.textContent = 'Game over';
+    overlayMessage.innerHTML = 'Score <strong>' + score.toLocaleString() + '</strong> &middot; ' + lines + ' lines cleared';
+    startBtn.textContent = 'Play again';
+    overlay.classList.remove('hidden');
+  }
+
+  function togglePause() {
+    if (!running || over) return;
+    paused = !paused;
+    if (paused) {
+      overlayTitle.textContent = 'Paused';
+      overlayMessage.innerHTML = 'Press <kbd>P</kbd> to resume';
+      startBtn.textContent = 'Resume';
+      overlay.classList.remove('hidden');
+    } else {
+      overlay.classList.add('hidden');
+      lastTime = 0;
+    }
+  }
+
+  // ---- moves ----
+  function move(dx) {
+    if (!running || paused || over || clearing || !piece) return;
+    if (!collides(piece, dx, 0)) { piece.x += dx; render(); }
+  }
+  function softDrop() {
+    if (!running || paused || over || clearing || !piece) return;
+    if (!collides(piece, 0, 1)) { piece.y++; score += 1; updateHUD(); render(); }
+    else lockPiece();
+  }
+  function hardDrop() {
+    if (!running || paused || over || clearing || !piece) return;
+    var d = 0;
+    while (!collides(piece, 0, d + 1)) d++;
+    piece.y += d;
+    score += d * 2;
+    if (score > best) { best = score; localStorage.setItem('tetris-best', best); }
+    updateHUD();
+    render();
+    lockPiece();
+  }
+  function rotate() {
+    if (!running || paused || over || clearing || !piece) return;
+    var newRot = (piece.rot + 1) % 4;
+    for (var i = 0; i < KICKS.length; i++) {
+      if (!collides(piece, KICKS[i], 0, newRot)) {
+        piece.x += KICKS[i];
+        piece.rot = newRot;
+        render();
+        return;
+      }
+    }
+  }
+  function hold() {
+    if (!running || paused || over || clearing || !piece || !canHold) return;
+    var cur = piece.type;
+    if (holdType) {
+      piece = makePiece(holdType);
+      holdType = cur;
+      if (collides(piece, 0, 0)) return;
+    } else {
+      holdType = cur;
+      ensureQueue();
+      piece = makePiece(nextQueue.shift());
+      ensureQueue();
+    }
+    canHold = false;
+    renderNextHold();
+    render();
+  }
+
+  // ---- input ----
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === ' ' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') e.preventDefault();
+
+    if (!running && !over && (k === ' ' || k === 'Enter')) { start(); return; }
+    if (over && (k === ' ' || k === 'Enter')) { start(); return; }
+
+    switch (k) {
+      case 'ArrowLeft': move(-1); break;
+      case 'ArrowRight': move(1); break;
+      case 'ArrowDown': softDrop(); break;
+      case 'ArrowUp': case 'x': case 'X': rotate(); break;
+      case ' ': hardDrop(); break;
+      case 'c': case 'C': hold(); break;
+      case 'p': case 'P': togglePause(); break;
+    }
+  });
+
+  startBtn.addEventListener('click', function () {
+    if (paused) togglePause();
+    else start();
+  });
+
+  function bindHold(btn, fn) {
+    btn.addEventListener('click', function (e) { e.preventDefault(); fn(); });
+    btn.addEventListener('touchstart', function (e) { e.preventDefault(); fn(); }, { passive: false });
+  }
+  bindHold(document.getElementById('tLeft'), function () { move(-1); });
+  bindHold(document.getElementById('tRight'), function () { move(1); });
+  bindHold(document.getElementById('tRotate'), rotate);
+  bindHold(document.getElementById('tSoft'), softDrop);
+  bindHold(document.getElementById('tDrop'), hardDrop);
+
+  // ---- boot ----
+  buildBoard();
+  emptyGrid();
+  updateHUD();
+  renderMini(nextEl, null);
+  renderMini(holdEl, null);
+  render();
+})();
+</script>
+</body>
+</html>
