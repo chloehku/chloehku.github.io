@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hello — Chloe Chan</title>
+<meta name="description" content="Say hello to Chloe Chan — marketing, photography and Hong Kong." />
+
+<meta property="og:type" content="profile" />
+<meta property="og:title" content="Hello — Chloe Chan" />
+<meta property="og:description" content="Marketing · Photography · Hong Kong" />
+<meta property="og:image" content="/images/chloe-hero.jpg" />
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230c0a09'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='54' fill='%23c8a878' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    --bg: #0c0a09;
+    --bg-soft: #14110f;
+    --text: #f0ebe2;
+    --text-muted: #8a857d;
+    --text-faint: #5d5953;
+    --accent: #c8a878;
+    --accent-soft: #8a7553;
+    --line: rgba(240, 235, 226, 0.10);
+    --serif: 'Cormorant Garamond', 'Times New Roman', serif;
+    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 48px 24px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-weight: 300;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* warm ambient light behind the portrait */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -10%;
+    left: 50%;
+    width: min(900px, 120vw);
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 50% 45%,
+                rgba(200, 168, 120, 0.16) 0%,
+                rgba(200, 168, 120, 0.06) 35%,
+                transparent 68%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* faint film grain */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+    opacity: 0.035;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 560px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 28px;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.05s forwards;
+  }
+
+  /* ---- portrait ---- */
+  .portrait {
+    position: relative;
+    width: clamp(210px, 46vw, 300px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    margin: 0 0 36px;
+    opacity: 0;
+    animation: rise 1.1s var(--ease) 0.15s forwards;
+  }
+
+  .portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    border-radius: 50%;
+    display: block;
+    filter: saturate(0.94) contrast(1.02);
+  }
+
+  /* thin accent ring, offset like a printed frame */
+  .portrait::before {
+    content: '';
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    border: 1px solid rgba(200, 168, 120, 0.38);
+    transition: inset 0.7s var(--ease), border-color 0.7s var(--ease);
+  }
+
+  .portrait:hover::before {
+    inset: -22px;
+    border-color: rgba(200, 168, 120, 0.62);
+  }
+
+  /* soft vignette so the photo melts into the dark page */
+  .portrait::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, transparent 66%, rgba(12, 10, 9, 0.30) 100%);
+    pointer-events: none;
+  }
+
+  /* ---- type ---- */
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2.6rem, 9vw, 4.1rem);
+    line-height: 1.02;
+    letter-spacing: 0.005em;
+    margin: 0 0 18px;
+    opacity: 0;
+    animation: rise 1s var(--ease) 0.3s forwards;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .rule {
+    width: 44px;
+    height: 1px;
+    background: var(--accent-soft);
+    margin: 0 0 22px;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.4s forwards;
+  }
+
+  .tagline {
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 22px;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.48s forwards;
+  }
+
+  .tagline span { white-space: nowrap; }
+
+  .blurb {
+    font-family: var(--serif);
+    font-size: clamp(1.05rem, 2.6vw, 1.2rem);
+    font-style: italic;
+    line-height: 1.65;
+    color: rgba(240, 235, 226, 0.72);
+    max-width: 48ch;
+    margin: 0 0 44px;
+    text-wrap: balance;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.56s forwards;
+  }
+
+  /* ---- links ---- */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 28px;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.66s forwards;
+  }
+
+  .link {
+    position: relative;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding-bottom: 4px;
+    transition: color 0.35s var(--ease);
+  }
+
+  .link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.45s var(--ease);
+  }
+
+  .link:hover { color: var(--accent); }
+  .link:hover::after { transform: scaleX(1); transform-origin: left; }
+
+  .link--solid {
+    color: var(--accent);
+  }
+
+  .link--solid::after {
+    transform: scaleX(1);
+    transform-origin: left;
+    background: rgba(200, 168, 120, 0.4);
+  }
+
+  .link--solid:hover::after { background: var(--accent); }
+
+  .link:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 6px;
+    border-radius: 2px;
+  }
+
+  .foot {
+    position: relative;
+    z-index: 1;
+    margin-top: 56px;
+    font-size: 10px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.78s forwards;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 40px 22px; }
+    .portrait { margin-bottom: 30px; }
+    .blurb { margin-bottom: 36px; }
+    .tagline { font-size: 11px; letter-spacing: 0.09em; }
+    .actions { gap: 12px 22px; }
+    .foot { margin-top: 44px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.001ms !important;
+    }
+    .eyebrow, .portrait, h1, .rule, .tagline, .blurb, .actions, .foot {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <main class="stage">
+    <p class="eyebrow">Hello</p>
+
+    <div class="portrait">
+      <img src="/images/chloe-hero.jpg" alt="Portrait of Chloe Chan" width="300" height="300" />
+    </div>
+
+    <h1>Chloe <em>Chan</em></h1>
+
+    <div class="rule" aria-hidden="true"></div>
+
+    <p class="tagline"><span>Marketing</span> · <span>Photography</span> · <span>Hong Kong</span></p>
+
+    <p class="blurb">Nice to meet you — this is me, and here is a little of what I do.</p>
+
+    <nav class="actions" aria-label="Site links">
+      <a class="link link--solid" href="/">Back to portfolio</a>
+      <a class="link" href="mailto:chloe.chan.marketing@hku.com">Say hello ↗</a>
+    </nav>
+
+    <p class="foot">chloehku.github.io / hello</p>
+  </main>
+
+</body>
+</html>
