@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The University of Hong Kong — Susan Chan</title>
+<meta name="description" content="Susan Chan at The University of Hong Kong — 香港大學. Marketing, consumer research and Hong Kong." />
+<link rel="canonical" href="https://chloehku.github.io/hello.html" />
+
+<meta property="og:type" content="profile" />
+<meta property="og:title" content="The University of Hong Kong — Susan Chan" />
+<meta property="og:description" content="香港大學 · Marketing · Hong Kong" />
+<meta property="og:image" content="https://chloehku.github.io/assets/og-image.jpg" />
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230c0a09'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='54' fill='%23c8a878' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    --bg: #0c0a09;
+    --bg-soft: #14110f;
+    --text: #f0ebe2;
+    --text-muted: #8a857d;
+    --text-faint: #5d5953;
+    --accent: #c8a878;
+    --accent-soft: #8a7553;
+    --cream: #f7f2e9;
+    --line: rgba(240, 235, 226, 0.10);
+    --serif: 'Cormorant Garamond', 'Times New Roman', serif;
+    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --cjk: 'Noto Serif TC', 'Songti SC', 'STSong', 'Source Han Serif TC', serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 56px 24px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-weight: 300;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* warm ambient light behind the logo */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -12%;
+    left: 50%;
+    width: min(900px, 120vw);
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 50% 45%,
+                rgba(200, 168, 120, 0.16) 0%,
+                rgba(200, 168, 120, 0.06) 35%,
+                transparent 68%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* faint film grain */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+    opacity: 0.035;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    max-width: 620px;
+    min-width: 0;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 34px;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.05s forwards;
+  }
+
+  /* ---- logo plate ---- */
+  .plate {
+    position: relative;
+    width: 100%;
+    display: grid;
+    place-items: center;
+    padding: clamp(20px, 3vw, 28px) clamp(22px, 3.4vw, 34px);
+    background: var(--cream);
+    border-radius: 16px;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.55) inset,
+      0 24px 60px -28px rgba(0, 0, 0, 0.85);
+    opacity: 0;
+    animation: rise 1.1s var(--ease) 0.15s forwards;
+  }
+
+  /* thin gold hairline offset outside the plate, like a printed frame */
+  .plate::before {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border: 1px solid rgba(200, 168, 120, 0.30);
+    border-radius: 24px;
+    pointer-events: none;
+    transition: inset 0.7s var(--ease), border-color 0.7s var(--ease);
+  }
+
+  .plate:hover::before {
+    inset: -18px;
+    border-color: rgba(200, 168, 120, 0.55);
+  }
+
+  .plate img {
+    display: block;
+    width: 100%;
+    max-width: 470px;
+    height: auto;
+  }
+
+  /* ---- type ---- */
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2.2rem, 7.6vw, 3.5rem);
+    line-height: 1.05;
+    letter-spacing: 0.005em;
+    margin: 46px 0 0;
+    text-wrap: balance;
+    opacity: 0;
+    animation: rise 1s var(--ease) 0.3s forwards;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .rule {
+    width: 44px;
+    height: 1px;
+    background: var(--accent-soft);
+    margin: 26px 0 22px;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.4s forwards;
+  }
+
+  .tagline {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 24px;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.48s forwards;
+  }
+
+  .tagline .zh {
+    font-family: var(--cjk);
+    letter-spacing: 0.22em;
+    text-transform: none;
+    color: var(--text-muted);
+  }
+
+  .tagline span { white-space: nowrap; }
+
+  .blurb {
+    font-family: var(--serif);
+    font-size: clamp(1.05rem, 2.6vw, 1.2rem);
+    font-style: italic;
+    line-height: 1.65;
+    color: rgba(240, 235, 226, 0.72);
+    max-width: 46ch;
+    margin: 0 0 44px;
+    text-wrap: balance;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.56s forwards;
+  }
+
+  /* ---- links ---- */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 28px;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.66s forwards;
+  }
+
+  .link {
+    position: relative;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding-bottom: 4px;
+    transition: color 0.35s var(--ease);
+  }
+
+  .link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.45s var(--ease);
+  }
+
+  .link:hover { color: var(--accent); }
+  .link:hover::after { transform: scaleX(1); transform-origin: left; }
+
+  .link--solid { color: var(--accent); }
+
+  .link--solid::after {
+    transform: scaleX(1);
+    transform-origin: left;
+    background: rgba(200, 168, 120, 0.4);
+  }
+
+  .link--solid:hover::after { background: var(--accent); }
+
+  .link:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 6px;
+    border-radius: 2px;
+  }
+
+  .foot {
+    position: relative;
+    z-index: 1;
+    margin-top: 56px;
+    font-size: 10px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    opacity: 0;
+    animation: rise 0.9s var(--ease) 0.78s forwards;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 40px 22px; }
+    .plate { border-radius: 13px; }
+    .plate::before { inset: -9px; border-radius: 19px; }
+    h1 { margin-top: 38px; }
+    .blurb { margin-bottom: 36px; }
+    .tagline { font-size: 10px; letter-spacing: 0.10em; }
+    .actions { gap: 12px 20px; }
+    .link { font-size: 11px; letter-spacing: 0.16em; }
+    .foot { margin-top: 44px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.001ms !important;
+    }
+    .eyebrow, .plate, h1, .rule, .tagline, .blurb, .actions, .foot {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <main class="stage">
+    <p class="eyebrow">Alma mater</p>
+
+    <div class="plate">
+      <img src="/assets/hku.svg" alt="The University of Hong Kong — 香港大學" width="510" height="100" />
+    </div>
+
+    <h1>The University of <em>Hong Kong</em></h1>
+
+    <div class="rule" aria-hidden="true"></div>
+
+    <p class="tagline"><span class="zh">香港大學</span> · <span>Marketing</span> · <span>Hong Kong</span></p>
+
+    <p class="blurb">The place that shaped how I read brands, consumers and markets — and where most of the thinking behind this portfolio started.</p>
+
+    <nav class="actions" aria-label="Site links">
+      <a class="link link--solid" href="/">Back to portfolio</a>
+      <a class="link" href="/hello/">Say hello</a>
+      <a class="link" href="https://www.hku.hk/" target="_blank" rel="noopener">hku.hk ↗</a>
+    </nav>
+
+    <p class="foot">chloehku.github.io / hello.html</p>
+  </main>
+
+</body>
+</html>
