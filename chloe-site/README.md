@@ -1,4 +1,4 @@
-# Alice's personal site
+# Chloe's personal site
 
 Single-file static site. Warm editorial (terracotta + cream + serif), with D-style tabs for "By the numbers / Case studies / Toolkit" and a portrait in the hero.
 

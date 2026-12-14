@@ -1,4 +1,4 @@
-# Alice Chan — personal site
+# Chloe Chan — personal site
 
 Drag-drop this folder into a fresh GitHub repo (or the [chloechan.github.io](https://pages.github.com) repo) and enable Pages from the `main` branch root.
 
