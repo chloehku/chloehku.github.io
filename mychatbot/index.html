@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5faf6">
+<meta name="description" content="Chat with Chloe's AI assistant — pick a model and ask anything about marketing, consumer insights, or digital campaigns.">
+<title>My Chatbot — Chloe Chan</title>
+<style>
+:root{
+  --ink:#15803d;--muted:#4d7c5a;--green:#15803d;--green-dark:#0f5f2e;
+  --line:#d7e8da;--pale:#e8f4ea;--bg:#f5faf6;--white:#fff;--max:1152px;
+  --font:Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--font);
+  font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;min-height:100vh;
+}
+
+/* ---------- header ---------- */
+.top{background:var(--white);border-bottom:1px solid var(--line);flex:none}
+.top-inner{max-width:var(--max);margin:0 auto;padding:0 24px;min-height:68px;
+  display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{display:inline-flex;gap:11px;align-items:center;font-size:.95rem;font-weight:700;
+  color:var(--ink);text-decoration:none}
+.monogram{width:30px;height:30px;border-radius:9px;background:var(--green);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-size:.74rem;
+  font-weight:800;letter-spacing:.04em;flex:none;font-family:var(--sans)}
+.top-nav{display:flex;gap:20px;align-items:center}
+.top-nav a{color:var(--muted);text-decoration:none;font-size:.88rem;font-weight:600;
+  font-family:var(--sans);transition:color .15s ease}
+.top-nav a:hover{color:var(--green)}
+.top-nav a.current{color:var(--green);border-bottom:2px solid var(--green);padding-bottom:2px}
+
+/* ---------- intro ---------- */
+.intro{max-width:var(--max);margin:0 auto;padding:44px 24px 8px;width:100%;flex:none}
+.kicker{color:var(--green);font-size:.73rem;font-weight:750;text-transform:uppercase;
+  letter-spacing:.14em;font-family:var(--sans);display:flex;align-items:center;gap:9px}
+.kicker::before{content:"";width:8px;height:8px;background:var(--green);border-radius:50%;flex:none}
+.intro h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;letter-spacing:-.04em;margin:10px 0 12px}
+.intro p{max-width:62ch;color:var(--muted);font-size:1.02rem}
+.suggestions{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}
+.chip{background:var(--white);border:1px solid var(--line);color:var(--green);
+  border-radius:999px;padding:8px 15px;font-size:.85rem;font-weight:600;cursor:pointer;
+  font-family:var(--sans);transition:background .15s ease,border-color .15s ease}
+.chip:hover{background:var(--pale);border-color:var(--green)}
+
+/* ---------- model picker ---------- */
+.modelbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.modelbar label{font-family:var(--sans);font-size:.72rem;font-weight:750;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--muted)}
+.modelbar select{
+  appearance:none;-webkit-appearance:none;
+  font-family:var(--sans);font-size:.86rem;font-weight:650;color:var(--green);
+  background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2315803d' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 13px center;
+  border:1px solid var(--line);border-radius:10px;padding:9px 36px 9px 13px;cursor:pointer;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+.modelbar select:hover{border-color:var(--green)}
+.modelbar select:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--pale)}
+.model-note{font-family:var(--sans);font-size:.74rem;color:var(--muted)}
+
+/* ---------- chat area ---------- */
+.chat{flex:1 1 auto;max-width:var(--max);margin:0 auto;padding:0 24px 24px;
+  width:100%;display:flex;flex-direction:column;min-height:0}
+.log{flex:1 1 auto;overflow-y:auto;padding:24px 0 8px;scroll-behavior:smooth;
+  display:flex;flex-direction:column;gap:20px}
+
+.msg{max-width:78%;animation:rise .28s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.msg.user{align-self:flex-end}
+.msg.bot{align-self:flex-start}
+.bubble{padding:13px 17px;border-radius:16px;font-size:.98rem;
+  white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.user .bubble{background:var(--green);color:#fff;border-bottom-right-radius:5px}
+.msg.bot .bubble{background:var(--white);border:1px solid var(--line);border-bottom-left-radius:5px}
+
+/* rendered markdown inside assistant bubbles */
+.msg.bot .bubble p{margin:0 0 9px}
+.msg.bot .bubble p:last-child{margin-bottom:0}
+.msg.bot .bubble strong{font-weight:700;color:var(--green-dark)}
+.msg.bot .bubble em{font-style:italic}
+.msg.bot .bubble ul,.msg.bot .bubble ol{margin:6px 0 9px;padding-left:21px}
+.msg.bot .bubble ul{list-style:disc}
+.msg.bot .bubble ol{list-style:decimal}
+.msg.bot .bubble li{margin:4px 0}
+.msg.bot .bubble li::marker{color:var(--green)}
+.msg.bot .bubble h3,.msg.bot .bubble h4,.msg.bot .bubble h5,.msg.bot .bubble h6{
+  font-size:1.02em;margin:12px 0 6px;color:var(--green-dark);font-weight:700}
+.msg.bot .bubble code{background:var(--pale);border:1px solid var(--line);border-radius:5px;
+  padding:1px 5px;font-family:var(--sans);font-size:.88em}
+.msg.user .bubble p{margin:0 0 6px}
+.msg.user .bubble p:last-child{margin-bottom:0}
+.msg .who{font-family:var(--sans);font-size:.7rem;font-weight:750;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+.typing{display:inline-flex;gap:4px;align-items:center;height:1.1em}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;
+  animation:blink 1.1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.18s}
+.typing i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+.err{background:#fdecea;border:1px solid #f5c2bd;color:#8a2a20;border-radius:16px;
+  padding:13px 17px;font-size:.94rem;font-family:var(--sans)}
+
+/* ---------- composer ---------- */
+.composer{flex:none;border-top:1px solid var(--line);background:var(--white);
+  padding:15px 0 18px}
+.composer-inner{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;
+  gap:11px;align-items:flex-end}
+.field{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+.hint{font-family:var(--sans);font-size:.72rem;color:var(--muted)}
+.hint b{color:var(--green);font-weight:700}
+textarea{
+  width:100%;resize:none;border:1px solid var(--line);border-radius:13px;
+  padding:13px 15px;font-family:var(--sans);font-size:.95rem;line-height:1.5;
+  color:var(--ink);background:var(--bg);max-height:168px;min-height:48px;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--pale)}
+textarea::placeholder{color:#9ab3a1}
+.send{
+  flex:none;height:48px;padding:0 22px;border:none;border-radius:13px;background:var(--green);
+  color:#fff;font-family:var(--sans);font-size:.92rem;font-weight:700;cursor:pointer;
+  transition:background .15s ease,opacity .15s ease;white-space:nowrap;
+}
+.send:hover:not(:disabled){background:var(--green-dark)}
+.send:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- footer ---------- */
+.foot{max-width:var(--max);margin:0 auto;padding:0 24px 26px;width:100%;flex:none;
+  font-family:var(--sans);font-size:.76rem;color:var(--muted);text-align:center}
+.foot a{color:var(--green)}
+
+@media (max-width:640px){
+  .top-inner{padding:0 16px}
+  .intro{padding:30px 16px 6px}
+  .chat{padding:0 16px 16px}
+  .composer-inner{padding:0 16px}
+  .foot{padding:0 16px 20px}
+  .msg{max-width:90%}
+  .top-nav a.hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="/"><span class="monogram" aria-hidden="true">CC</span> Chloe Chan</a>
+    <nav class="top-nav" aria-label="Main navigation">
+      <a href="/">Portfolio</a>
+      <a href="/chat">Chat</a>
+      <a href="/mychatbot" class="current" aria-current="page">My Chatbot</a>
+      <a href="/#contact" class="hide-sm">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<section class="intro">
+  <p class="kicker">AI assistant</p>
+  <h1>Ask me anything</h1>
+  <p>Chat with an AI assistant. Pick the model you want from the list, then ask anything about
+     marketing, consumer insights, digital campaigns, or whatever you&rsquo;re curious about.</p>
+  <div class="modelbar">
+    <label for="model">Model</label>
+    <select id="model" aria-label="Choose an AI model"></select>
+    <span class="model-note" id="modelNote"></span>
+  </div>
+  <div class="suggestions" id="suggestions">
+    <button class="chip" type="button">What makes a consumer research study convincing?</button>
+    <button class="chip" type="button">How would you measure a digital campaign&rsquo;s ROI?</button>
+    <button class="chip" type="button">Explain A/B testing simply</button>
+    <button class="chip" type="button">Give me three B2C campaign ideas</button>
+  </div>
+</section>
+
+<section class="chat">
+  <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions text"></div>
+</section>
+
+<form class="composer" id="composer">
+  <div class="composer-inner">
+    <div class="field">
+      <textarea id="input" rows="1" placeholder="Type your question&hellip;" autocomplete="off"
+                aria-label="Your message"></textarea>
+      <span class="hint">Answers are generated by AI and may be inaccurate &mdash; double-check anything important.</span>
+    </div>
+    <button class="send" id="send" type="submit">Send</button>
+  </div>
+</form>
+
+<p class="foot">Built by <a href="/">Chloe Chan</a> &middot; powered by the HKU GenAI Gateway</p>
+
+<script>
+(function () {
+  'use strict';
+
+  // The API key lives server-side in the Cloudflare Worker (never in this file).
+  var API_URL = 'https://mychatbot.me-94a.workers.dev';
+
+  // Models available on the HKU GenAI Gateway for this key.
+  var MODELS = [
+    { id: 'DeepSeek-V4-Flash', label: 'DeepSeek V4 Flash' },
+    { id: 'deepseek-v4-pro',   label: 'DeepSeek V4 Pro' },
+    { id: 'gpt-5.6-luna-1',    label: 'GPT-5.6 Luna' },
+    { id: 'gpt-5.6-sol-1',     label: 'GPT-5.6 Sol' },
+    { id: 'gpt-5.6-terra-1',   label: 'GPT-5.6 Terra' },
+    { id: 'qwen3.7-flash',     label: 'Qwen 3.7 Flash' },
+    { id: 'qwen3.7-plus',      label: 'Qwen 3.7 Plus' },
+    { id: 'qwen3.7-max',       label: 'Qwen 3.7 Max' },
+    { id: 'qwen3.8-max',       label: 'Qwen 3.8 Max' }
+  ];
+
+  var log = document.getElementById('log');
+  var form = document.getElementById('composer');
+  var input = document.getElementById('input');
+  var sendBtn = document.getElementById('send');
+  var chips = document.getElementById('suggestions');
+  var modelSel = document.getElementById('model');
+  var modelNote = document.getElementById('modelNote');
+
+  var history = [];
+  var busy = false;
+
+  // Build the model dropdown
+  MODELS.forEach(function (m) {
+    var opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.label;
+    modelSel.appendChild(opt);
+  });
+
+  function currentModel() {
+    return modelSel.value || MODELS[0].id;
+  }
+
+  function updateModelNote() {
+    modelNote.textContent = 'Answers will be generated by ' + currentModel() + '.';
+  }
+
+  modelSel.addEventListener('change', function () {
+    updateModelNote();
+    // A different model should start from a clean slate
+    if (history.length && !busy) {
+      history = [];
+      addMsg('bot', 'Switched to ' + currentModel() + '. Starting a new conversation \u2014 ask me anything.');
+    }
+  });
+
+  function scrollDown() {
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function addMsg(role, text, cls) {
+    var wrap = document.createElement('div');
+    wrap.className = 'msg ' + role + (cls ? ' ' + cls : '');
+    var who = document.createElement('div');
+    who.className = 'who';
+    who.textContent = role === 'user' ? 'You' : 'Assistant';
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    if (text) bubble.textContent = text;
+    wrap.appendChild(who);
+    wrap.appendChild(bubble);
+    log.appendChild(wrap);
+    scrollDown();
+    return bubble;
+  }
+
+  function addTyping() {
+    var wrap = document.createElement('div');
+    wrap.className = 'msg bot';
+    var who = document.createElement('div');
+    who.className = 'who';
+    who.textContent = 'Assistant';
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    wrap.appendChild(who);
+    wrap.appendChild(bubble);
+    log.appendChild(wrap);
+    scrollDown();
+    return wrap;
+  }
+
+  function setBusy(state) {
+    busy = state;
+    sendBtn.disabled = state;
+    sendBtn.textContent = state ? 'Thinking' : 'Send';
+    input.disabled = state;
+  }
+
+  // Minimal, safe markdown -> HTML for assistant replies.
+  // Escapes HTML first, then applies a small set of formatting rules.
+  function renderMarkdown(src) {
+    var html = escapeHtml(src);
+
+    html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s.,;:!?)]|$)/g, '$1<em>$2</em>');
+
+    var lines = html.split('\n');
+    var out = [];
+    var listType = null;
+
+    function closeList() {
+      if (listType) { out.push('</' + listType + '>'); listType = null; }
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var trimmed = lines[i].trim();
+
+      if (!trimmed) { closeList(); continue; }
+
+      var om = trimmed.match(/^(\d+)\.\s+(.*)$/);
+      if (om) {
+        if (listType !== 'ol') { closeList(); out.push('<ol>'); listType = 'ol'; }
+        out.push('<li>' + om[2] + '</li>');
+        continue;
+      }
+      var um = trimmed.match(/^[-*+]\s+(.*)$/);
+      if (um) {
+        if (listType !== 'ul') { closeList(); out.push('<ul>'); listType = 'ul'; }
+        out.push('<li>' + um[1] + '</li>');
+        continue;
+      }
+      var hm = trimmed.match(/^(#{1,4})\s+(.*)$/);
+      if (hm) {
+        closeList();
+        var lvl = Math.min(hm[1].length + 2, 6);
+        out.push('<h' + lvl + '>' + hm[2] + '</h' + lvl + '>');
+        continue;
+      }
+      closeList();
+      out.push('<p>' + trimmed + '</p>');
+    }
+    closeList();
+    return out.join('');
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function autoGrow() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 168) + 'px';
+  }
+
+  async function ask(question) {
+    if (busy || !question.trim()) return;
+
+    addMsg('user', question);
+    history.push({ role: 'user', content: question });
+    input.value = '';
+    autoGrow();
+    setBusy(true);
+
+    var typing = addTyping();
+    var bubble = typing.querySelector('.bubble');
+    var full = '';
+    var gotFirstToken = false;
+
+    try {
+      var res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history, model: currentModel() })
+      });
+
+      if (!res.ok) {
+        var detail = '';
+        try { detail = (await res.json()).error || ''; } catch (e) {}
+        throw new Error('The assistant is unavailable right now' +
+                        (detail ? ' (' + detail.slice(0, 120) + ')' : ''));
+      }
+
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder('utf-8');
+      var buffer = '';
+
+      while (true) {
+        var out = await reader.read();
+        if (out.done) break;
+        buffer += decoder.decode(out.value, { stream: true });
+
+        var parts = buffer.split('\n\n');
+        buffer = parts.pop();
+
+        for (var i = 0; i < parts.length; i++) {
+          var chunk = parts[i].trim();
+          if (chunk.indexOf('data:') !== 0) continue;
+          var payload = chunk.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            var obj = JSON.parse(payload);
+            var ch = obj.choices && obj.choices[0];
+            var piece = ch && ch.delta && ch.delta.content;
+            if (piece) {
+              if (!gotFirstToken) {
+                gotFirstToken = true;
+                bubble.innerHTML = '';
+              }
+              full += piece;
+              bubble.innerHTML = renderMarkdown(full);
+              scrollDown();
+            }
+          } catch (e) { /* ignore malformed frame */ }
+        }
+      }
+
+      if (!gotFirstToken) {
+        bubble.textContent = "I couldn't produce a response. Please try rephrasing your question.";
+      } else {
+        history.push({ role: 'assistant', content: full });
+      }
+    } catch (err) {
+      typing.remove();
+      var eb = addMsg('bot', err && err.message ? err.message : 'Something went wrong. Please try again.');
+      eb.className = 'bubble err';
+    } finally {
+      setBusy(false);
+      input.focus();
+      scrollDown();
+    }
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    ask(input.value);
+  });
+
+  input.addEventListener('input', autoGrow);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      ask(input.value);
+    }
+  });
+
+  chips.addEventListener('click', function (e) {
+    var btn = e.target.closest('.chip');
+    if (!btn) return;
+    ask(btn.textContent);
+  });
+
+  updateModelNote();
+  addMsg('bot', 'Hi! Pick a model above, then ask me anything about marketing, consumer research, or digital campaigns.');
+  input.focus();
+})();
+</script>
+</body>
+</html>
