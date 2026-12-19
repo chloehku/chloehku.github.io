@@ -380,6 +380,26 @@ textarea::placeholder{color:#9ab3a1}
                         (detail ? ' (' + detail.slice(0, 120) + ')' : ''));
       }
 
+      var ctype = (res.headers.get('content-type') || '').toLowerCase();
+
+      // Some gateway models (e.g. the qwen family) ignore stream:true and
+      // answer with a single JSON body instead of SSE frames.
+      if (ctype.indexOf('text/event-stream') === -1) {
+        var raw = await res.text();
+        var data = null;
+        try { data = JSON.parse(raw); } catch (e) {}
+        var ch0 = data && data.choices && data.choices[0];
+        var msg = ch0 && ch0.message && ch0.message.content;
+        if (typeof msg !== 'string') msg = ch0 && ch0.text;
+        if (msg) {
+          gotFirstToken = true;
+          full = msg;
+          bubble.innerHTML = renderMarkdown(full);
+        } else if (data && data.error) {
+          throw new Error('The assistant is unavailable right now (' +
+                          String(data.error.message || data.error).slice(0, 120) + ')');
+        }
+      } else {
       var reader = res.body.getReader();
       var decoder = new TextDecoder('utf-8');
       var buffer = '';
@@ -412,6 +432,7 @@ textarea::placeholder{color:#9ab3a1}
             }
           } catch (e) { /* ignore malformed frame */ }
         }
+      }
       }
 
       if (!gotFirstToken) {
