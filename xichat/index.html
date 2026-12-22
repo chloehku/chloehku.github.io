@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xichat</title>
+<style>
+  :root {
+    --cream: #faf6f0;
+    --ink: #2a2520;
+    --muted: #8a7f72;
+    --terracotta: #c2664a;
+    --terracotta-soft: #f3ded6;
+    --line: #e6dccf;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 720px;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 24px 0 8px;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 0 4px 14px;
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 500;
+    font-size: 28px;
+    letter-spacing: .2px;
+    margin: 0;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--terracotta); display: inline-block; margin-right: 6px; vertical-align: middle; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .clear {
+    margin-left: auto;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    border-radius: 999px;
+    padding: 5px 12px;
+    cursor: pointer;
+  }
+  .clear:hover { border-color: var(--terracotta); color: var(--terracotta); }
+
+  .log {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .msg {
+    max-width: 86%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    line-height: 1.55;
+    font-size: 15px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
+  }
+  .msg.user {
+    align-self: flex-end;
+    background: var(--terracotta);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: var(--terracotta-soft);
+    color: var(--ink);
+    border-bottom-left-radius: 4px;
+  }
+  .msg.bot code, .msg.bot pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13.5px;
+  }
+  .msg.bot pre {
+    background: rgba(42,37,32,.06);
+    padding: 8px 10px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 8px 0;
+  }
+  .msg.bot ul { margin: 6px 0; padding-left: 20px; }
+  .msg.bot li { margin: 2px 0; }
+  .msg.bot strong { font-weight: 650; }
+  .typing { color: var(--terracotta); }
+  .err { color: #a3352a; font-size: 13.5px; }
+
+  .composer {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    padding: 10px 0 14px;
+  }
+  textarea {
+    flex: 1 1 auto;
+    resize: none;
+    min-height: 46px;
+    max-height: 160px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--card);
+    outline: none;
+    line-height: 1.4;
+  }
+  textarea:focus { border-color: var(--terracotta); }
+  button.send {
+    flex: 0 0 auto;
+    height: 46px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--terracotta);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.send:disabled { opacity: .5; cursor: default; }
+
+  @media (max-width: 480px) {
+    h1 { font-size: 23px; }
+    .msg { max-width: 92%; }
+    .wrap { padding-top: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="dot"></span>xichat</h1>
+    <span class="sub">Ask me anything</span>
+    <button class="clear" id="clearBtn" type="button">New chat</button>
+  </header>
+
+  <main class="log" id="log" aria-live="polite"></main>
+
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="Type a message…" autocomplete="off"></textarea>
+    <button class="send" id="sendBtn" type="button">Send</button>
+  </div>
+</div>
+
+<script>
+const API_URL = "https://xichat.xi-5bf.workers.dev/chat";
+const log = document.getElementById("log");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("sendBtn");
+const clearBtn = document.getElementById("clearBtn");
+
+/** @type {{role: "user"|"assistant", content: string}[]} */
+let history = [];
+let busy = false;
+
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// Minimal markdown: fenced code, inline code, bold, italic, bullets, line breaks.
+function renderMarkdown(raw) {
+  const parts = String(raw).split(/```/);
+  let out = "";
+  parts.forEach((part, i) => {
+    if (i % 2 === 1) {
+      const body = part.replace(/^[^\n]*\n/, ""); // drop optional language line
+      out += "<pre>" + escapeHtml(body.replace(/\n$/, "")) + "</pre>";
+    } else {
+      let t = escapeHtml(part);
+      t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
+      t = t.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      t = t.replace(/(^|[^\w*])\*([^*\n]+)\*(?=[^\w*]|$)/g, "$1<em>$2</em>");
+      // bullet lines
+      t = t.replace(/(^|\n)((?:[ \t]*[-*][ \t]+[^\n]*\n?)+)/g, (m, lead, block) => {
+        const items = block.trim().split(/\n/).map((l) => "<li>" + l.replace(/^[ \t]*[-*][ \t]+/, "") + "</li>").join("");
+        return lead + "<ul>" + items + "</ul>";
+      });
+      out += t;
+    }
+  });
+  return out.replace(/\n/g, "<br>");
+}
+
+function addMessage(role, text) {
+  const el = document.createElement("div");
+  el.className = "msg " + role;
+  if (role === "user") el.textContent = text;
+  else el.innerHTML = renderMarkdown(text);
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+  return el;
+}
+
+function setBusy(v) {
+  busy = v;
+  sendBtn.disabled = v;
+  input.disabled = v;
+}
+
+function addError(text) {
+  const el = document.createElement("div");
+  el.className = "err";
+  el.textContent = text;
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function send() {
+  const text = input.value.trim();
+  if (!text || busy) return;
+
+  addMessage("user", text);
+  history.push({ role: "user", content: text });
+  input.value = "";
+  autoSize();
+  setBusy(true);
+
+  const botEl = addMessage("bot", "");
+  botEl.innerHTML = '<span class="typing">…</span>';
+
+  let full = "";
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history, max_tokens: 1024 }),
+    });
+
+    if (!res.ok) {
+      let detail = "";
+      try { detail = await res.text(); } catch {}
+      throw new Error("HTTP " + res.status + (detail ? " — " + detail.slice(0, 200) : ""));
+    }
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const events = buf.split("\n\n");
+      buf = events.pop();
+      for (const ev of events) {
+        const line = ev.split("\n").find((l) => l.startsWith("data:"));
+        if (!line) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") continue;
+        try {
+          const obj = JSON.parse(data);
+          const piece = obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content;
+          if (piece) {
+            full += piece;
+            botEl.innerHTML = renderMarkdown(full);
+            log.scrollTop = log.scrollHeight;
+          }
+        } catch (_) { /* ignore keep-alives */ }
+      }
+    }
+
+    if (full) {
+      history.push({ role: "assistant", content: full });
+    } else {
+      botEl.remove();
+      addError("No answer came back — try again.");
+    }
+  } catch (err) {
+    botEl.remove();
+    history.pop(); // drop the unanswered user turn so retry works
+    addError("Request failed: " + (err && err.message ? err.message : String(err)));
+  } finally {
+    setBusy(false);
+    input.focus();
+  }
+}
+
+function autoSize() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 160) + "px";
+}
+
+sendBtn.addEventListener("click", send);
+input.addEventListener("input", autoSize);
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    send();
+  }
+});
+clearBtn.addEventListener("click", () => {
+  if (busy) return;
+  history = [];
+  log.innerHTML = "";
+  input.focus();
+});
+
+// Welcome note
+addMessage("bot", "Hi — I'm xichat. Ask me anything.");
+input.focus();
+</script>
+</body>
+</html>
